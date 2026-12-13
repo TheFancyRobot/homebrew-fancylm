@@ -12,7 +12,8 @@ fancylm -version
 ## Release builds
 
 After the first [FancyLM release](https://github.com/TheFancyRobot/FancyLM/releases),
-the release workflow will publish a cask here with verified checksums.
+the tap imports its generated cask and archive checksums every six hours.
+Maintainers can also run the Sync FancyLM cask workflow manually.
 Use the cask for a prebuilt binary. Uninstall the source formula first if it is
 already installed, since both provide the same executable.
 
