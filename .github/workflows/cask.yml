@@ -1,0 +1,42 @@
+name: Sync FancyLM cask
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency: sync-fancylm-cask
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+      - name: Import the latest stable cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=TheFancyRobot/FancyLM
+          tag=$(gh release list -R "$repo" --exclude-drafts --exclude-pre-releases \
+            --limit 1 --json tagName --jq '.[0].tagName // empty')
+          if [[ -z "$tag" ]]; then
+            echo "Waiting for the first FancyLM release."
+            exit 0
+          fi
+          [[ "$tag" =~ ^v[0-9]+$ ]]
+          mkdir -p Casks
+          gh release download "$tag" -R "$repo" --pattern fancylm.rb --dir Casks --clobber
+          grep -Fx 'cask "fancylm" do' Casks/fancylm.rb
+          grep -Fx "  version \"${tag#v}\"" Casks/fancylm.rb
+          git add Casks/fancylm.rb
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "cask: update FancyLM to $tag"
+          git push origin HEAD:main
